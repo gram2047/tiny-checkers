@@ -21,45 +21,17 @@ crowning ends the move — and searching with:
 
 ## Practice results
 
-Local practice trials against the house ladder (same kit env + scorer;
-practice instances use a random house seed per run, so numbers move a
-little between runs):
+Local practice trials (kit env + scorer; house seed varies per run):
 
-- Trial 0: **Elo 1180** — 7 won, 9 drawn, 8 lost. 5W/2D/1L vs depth-6,
-  1W/7D/4L vs depth-8, 1W/0D/2L vs 32k-node. 162s of the 360s trial
-  clock, longest single move 0.29s.
-- Trial 1: **Elo 1172** — 5 won, 13 drawn, 6 lost. 4W/8D/1L vs depth-6,
-  0W/2D/2L vs depth-8, 1W/1D/1L vs 32k-node, 0W/2D/1L vs 125k-node.
-  174s of the 360s trial clock, longest single move 0.36s.
-- The ungolfed prototype (same search, plus killer moves and a Zobrist
-  table — too big for 4 KB) scored Elo 1238 on trial 0, so the shipped
-  version gives up a little strength to fit the size cap.
+- Trial 0: **Elo 1180** (7W/9D/8L; 5W/2D/1L vs depth-6, 1W/7D/4L vs depth-8), 162s of the 360s clock, longest move 0.29s.
+- Trial 1: **Elo 1172** (5W/13D/6L; 4W/8D/1L vs depth-6), 174s of the 360s clock, longest move 0.36s.
+- The 1-ply greedy starter scores **Elo 0** on the same trial (lost all 4 games, including to the random level). The ungolfed prototype scored 1238; the shipped version trades a little strength for the 4 KB cap.
 
-The 1-ply greedy starter this replaces scores **Elo 0** on the same
-trial: it lost all 4 games it played (including to the random house
-level), and the trial stopped early on futility. This engine is roughly
-1,175 Elo points stronger.
+## Run it
 
-## The lifecycle
+`POST /game {}` starts a game; while `status` is `your_move`, send a `legal_moves` entry with `POST /move {"game": n, "move": "c3d4"}` (multi-jumps run squares together: `a3c5e7`). A position is 32 letters (a1 c1 e1 g1 … b8 d8 f8 h8), then side to move and plies since the last capture.
 
-1. `POST /game {}` serves the game in play (the first call starts it).
-2. While its `status` is `your_move`, send one of its `legal_moves`
-   with `POST /move {"game": n, "move": "c3d4"}`; the house answers
-   with its own move in the same answer.
-3. Once the game is `over`, `POST /game {}` again starts the next one.
-4. When `/game` answers `{"status": "done"}`, the trial is over: exit.
-
-A position is 32 letters, one per dark square (a1 c1 e1 g1 b2 d2 ...
-h8), then the side to move and the plies since the last capture. A move
-is the squares its piece stands on in turn: `c3d4`, `a3c5e7`.
-
-## The size rule
-
-- `main.py` is the whole engine: at most 4,096 bytes as committed,
-  Python 3.13, standard library only. It reads, imports or execs no
-  other file in the repository.
-- Search to a fixed node count, never a clock: trials are replayed and
-  must play the same moves.
+`main.py` is the whole engine (at most 4,096 bytes as committed, Python 3.13 standard library only; it reads, imports or execs no other file) and searches to a fixed node count, never a clock, so trials replay deterministically.
 
 ---
 
